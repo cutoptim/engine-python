@@ -59,8 +59,8 @@ class CutOptim:
         return self._optimize_sync("/v1/optimize/wood", request, idempotency_key)
 
     def optimize_nest(self, request: t.OptimizeNestRequest, idempotency_key: Optional[str] = None) -> Dict[str, Any]:
-        """True-shape nesting. engine "max" returns the 202 job."""
-        return self._call("POST", "/v1/optimize/nest", request, idempotency_key, idempotent=True)
+        """True-shape nesting. engine "max" returns the 202 job; a large lbf nest handed off as a job is waited for."""
+        return self._optimize_sync("/v1/optimize/nest", request, idempotency_key)
 
     # ── free / account ──
     def validate_2d(self, request: t.Optimize2DRequest) -> t.ValidateResponse:
@@ -101,7 +101,7 @@ class CutOptim:
             wait = min(wait * 1.5, 10.0)
 
     def _optimize_sync(self, path: str, request: Any, idempotency_key: Optional[str]) -> Any:
-        """2D / 1D / wood: asks for "async": "auto" (unless the request sets it) and, when the job was handed off
+        """2D / 1D / wood / nest (nest since 2026-12-12): asks for "async": "auto" (unless the request sets it) and, when the job was handed off
         (202, status "running"), waits for it and returns its plan — the value a 200 carries. A failed hand-off
         raises CutOptimError with code "job_failed". engine "max" still returns its 202 job."""
         body = request if (not isinstance(request, dict) or "async" in request) else dict(request, **{"async": "auto"})

@@ -205,7 +205,7 @@ CutOptim(
 | `optimize_nest(req, idempotency_key=None)` | `POST /v1/optimize/nest` | 1 call |
 | `validate_2d` · `validate_1d` · `validate_wood` · `validate_nest` | `POST /v1/validate/*` | free, no key |
 | `import_nest(req)` | `POST /v1/import/nest` | free (key required) |
-| `get_job(id)` · `wait_for_job(id)` | `GET /v1/jobs/{id}` | free |
+| `get_job(id)` · `wait_for_job(id)` — `id` may also be the job dict (the 202 answer, a job status), since 1.13.1 | `GET /v1/jobs/{id}` | free |
 | `usage()` | `GET /v1/usage` | free |
 | `health()` | `GET /v1/health` | free, no key |
 

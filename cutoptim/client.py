@@ -14,7 +14,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Mapping, Optional, Union
 
 from . import types_gen as t
 
@@ -78,8 +78,9 @@ class CutOptim:
     def import_nest(self, request: t.NestImportRequest) -> t.NestImportResponse:
         return self._call("POST", "/v1/import/nest", request)
 
-    def get_job(self, job_id: str) -> Dict[str, Any]:
-        return self._call("GET", "/v1/jobs/" + urllib.parse.quote(job_id, safe=""))
+    def get_job(self, job_id: Union[str, Mapping[str, Any]]) -> Dict[str, Any]:
+        """GET /v1/jobs/{id} (no quota). Takes the job id, or the dict that carries it (the 202 answer, a job status)."""
+        return self._call("GET", "/v1/jobs/" + urllib.parse.quote(_job_id_of(job_id), safe=""))
 
     def usage(self) -> t.UsageResponse:
         return self._call("GET", "/v1/usage")
@@ -87,8 +88,9 @@ class CutOptim:
     def health(self) -> t.HealthResponse:
         return self._call("GET", "/v1/health")
 
-    def wait_for_job(self, job_id: str, timeout_s: float = 300.0, interval_s: float = 2.0) -> Dict[str, Any]:
-        """Poll GET /v1/jobs/{id} (no quota) until the job succeeded or failed."""
+    def wait_for_job(self, job_id: Union[str, Mapping[str, Any]], timeout_s: float = 300.0, interval_s: float = 2.0) -> Dict[str, Any]:
+        """Poll GET /v1/jobs/{id} (no quota) until the job succeeded or failed. Takes the id or the dict that carries it."""
+        job_id = _job_id_of(job_id)
         deadline = time.monotonic() + timeout_s
         wait = interval_s
         while True:
@@ -153,6 +155,15 @@ class CutOptim:
                     raise
                 time.sleep(_backoff(attempt, None))
                 attempt += 1
+
+
+def _job_id_of(job: Union[str, Mapping[str, Any]]) -> str:
+    """The job id, or the one a dict carries (the 202 answer, a job status)."""
+    if isinstance(job, str):
+        return job
+    if isinstance(job, Mapping) and isinstance(job.get("jobId"), str):
+        return job["jobId"]
+    raise TypeError("get_job: pass the job id string, or the dict that carries a string jobId")
 
 
 def _int(v: Optional[str]) -> Optional[int]:
